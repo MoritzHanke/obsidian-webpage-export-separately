@@ -233,12 +233,23 @@ export default class HTMLExportPlugin extends Plugin {
 					path = adapter.getFullPath(path);
 				}
 
-				const oldOpenAfterExport = this.settings.openAfterExport;
-				this.settings.openAfterExport = false;
 				this.settings.exportOptions.exportPath = path;
 				this.settings.exportOptions.siteName = newFile.basename;
-				await HTMLExporter.export(true, [newFile]);
-				this.settings.openAfterExport = oldOpenAfterExport;
+
+				//ensure metadata is loaded? Try to fix the error i get when exporting unloaded files... no idea if this works
+				let metadata = this.app.metadataCache.getFileCache(newFile);
+				if (!metadata) {
+					// Metadata not yet cached - open silently and wait
+					const leaf = this.app.workspace.getLeaf(true);
+					await leaf.openFile(newFile);
+					this.app.workspace.setActiveLeaf(leaf);
+
+					// Wait a moment for cache to update
+					await new Promise(resolve => setTimeout(resolve, 1000));
+					metadata = this.app.metadataCache.getFileCache(newFile);
+					leaf.detach();
+				}
+
 				await HTMLExporter.export(true, [newFile]);
 
 				this.settings.exportOptions.siteName = oldSiteName;
