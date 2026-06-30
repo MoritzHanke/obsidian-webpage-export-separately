@@ -233,6 +233,8 @@ export default class HTMLExportPlugin extends Plugin {
 					path = adapter.getFullPath(path);
 				}
 
+				const oldOpenAfterExport = this.settings.openAfterExport;
+				this.settings.openAfterExport = false;
 				this.settings.exportOptions.exportPath = path;
 				this.settings.exportOptions.siteName = newFile.basename;
 
@@ -249,7 +251,8 @@ export default class HTMLExportPlugin extends Plugin {
 					metadata = this.app.metadataCache.getFileCache(newFile);
 					leaf.detach();
 				}
-
+				await HTMLExporter.export(true, [newFile]);
+				this.settings.openAfterExport = oldOpenAfterExport;
 				await HTMLExporter.export(true, [newFile]);
 
 				this.settings.exportOptions.siteName = oldSiteName;
